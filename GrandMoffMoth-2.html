@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>GrandMoffMoth</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#030508;--panel:#080d14;--border:#1a2a3a;
+  --nc:#4fc3f7;--sc:#69f0ae;--wc:#b0bec5;--ec:#ef9a9a;
+  --gold:#ffd54f;--text:#cfd8dc;--dim:#546e7a;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Share Tech Mono',monospace;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  width:100vw;height:100vh;overflow:hidden;
+  touch-action:pan-y;
+}
+body::before{content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.05) 2px,rgba(0,0,0,.05) 4px);
+  pointer-events:none;z-index:9999;}
+
+/* ── TOP BAR ── */
+#top-bar{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  padding:4px 8px;flex-shrink:0;
+  border-bottom:1px solid var(--border);background:var(--panel);
+}
+#game-title{
+  font-family:'Orbitron',monospace;font-size:.65rem;font-weight:900;
+  color:var(--gold);letter-spacing:.1em;
+}
+#turn-strip{
+  font-family:'Orbitron',monospace;font-size:.52rem;font-weight:700;
+  letter-spacing:.08em;text-align:center;flex:1;
+}
+#btn-reset-top{
+  font-family:'Orbitron',monospace;font-size:.45rem;font-weight:700;
+  border:1px solid var(--border);color:var(--dim);background:transparent;
+  padding:4px 8px;border-radius:3px;cursor:pointer;letter-spacing:.05em;
+  -webkit-tap-highlight-color:transparent;
+}
+#btn-reset-top:active{border-color:var(--gold);color:var(--gold);}
+
+/* ── MAIN GAME AREA ── */
+#game-area{
+  flex:1;width:100%;display:grid;overflow:hidden;
+  /* cols: reserve-W | board | reserve-E */
+  /* rows: reserve-N | board | reserve-S | status */
+  grid-template-columns:auto 1fr auto;
+  grid-template-rows:auto 1fr auto auto;
+  gap:2px;padding:2px;
+}
+
+/* ── RESERVE STRIPS ── */
+.reserve-strip{
+  display:flex;align-items:center;justify-content:center;
+  gap:2px;overflow:hidden;
+}
+#reserve-N{grid-column:2;grid-row:1;flex-direction:row;flex-wrap:nowrap;padding:2px 0;}
+#reserve-S{grid-column:2;grid-row:3;flex-direction:row;flex-wrap:nowrap;padding:2px 0;}
+#reserve-W{grid-column:1;grid-row:2;flex-direction:column;flex-wrap:nowrap;padding:0 2px;}
+#reserve-E{grid-column:3;grid-row:2;flex-direction:column;flex-wrap:nowrap;padding:0 2px;}
+
+/* Individual reserve token */
+.res-token{
+  display:flex;align-items:center;justify-content:center;
+  border-radius:3px;cursor:pointer;position:relative;
+  flex-shrink:0;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .1s,box-shadow .1s;
+  border:1px solid transparent;
+}
+.res-token.human-token{border-color:rgba(255,255,255,.15);}
+.res-token.human-token:active,.res-token.human-token.selected-reserve{
+  transform:scale(1.15);
+  box-shadow:0 0 8px var(--gold);
+  border-color:var(--gold);
+}
+.res-token.active-turn{animation:rt-pulse .9s infinite;}
+@keyframes rt-pulse{0%,100%{box-shadow:0 0 0 transparent;}50%{box-shadow:0 0 6px currentColor;}}
+.res-token svg{display:block;}
+
+/* ── BOARD ── */
+#board-wrap{grid-column:2;grid-row:2;display:flex;align-items:stretch;justify-content:stretch;}
+#board{
+  display:grid;grid-template-columns:repeat(10,1fr);
+  gap:1px;width:100%;height:100%;
+  background:#0a1520;border:1px solid var(--border);padding:1px;
+}
+.cell{
+  border-radius:1px;background:#0d1b2a;border:1px solid #0f2033;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+  -webkit-tap-highlight-color:transparent;
+  transition:background .08s,border-color .08s;
+}
+.cell:active{background:#0f2035;}
+.cell.valid-move{border-color:#1a8a4a;background:#071a0f;animation:pg .9s infinite;}
+.cell.selected{border-color:var(--gold);background:#1a1400;}
+.cell.entry-n{border-top:2px solid var(--nc);}
+.cell.entry-s{border-bottom:2px solid var(--sc);}
+.cell.entry-w{border-left:2px solid var(--wc);}
+.cell.entry-e{border-right:2px solid var(--ec);}
+@keyframes pg{0%,100%{box-shadow:none;}50%{box-shadow:inset 0 0 5px rgba(26,138,74,.6);}}
+.cell svg{width:85%;height:85%;display:block;}
+
+/* ── STATUS BAR ── */
+#status-bar{
+  grid-column:1/-1;grid-row:4;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:3px 8px;background:var(--panel);border-top:1px solid var(--border);
+  gap:6px;flex-shrink:0;
+}
+#status-msg{font-size:.5rem;color:var(--text);line-height:1.4;flex:1;}
+#log-latest{font-size:.46rem;color:var(--dim);text-align:right;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+#btn-pass{
+  font-family:'Orbitron',monospace;font-size:.42rem;font-weight:700;
+  border:1px solid var(--dim);color:var(--dim);background:transparent;
+  padding:4px 8px;border-radius:3px;cursor:pointer;flex-shrink:0;
+  -webkit-tap-highlight-color:transparent;
+}
+#btn-pass:active{border-color:var(--gold);color:var(--gold);}
+
+/* ── FACTION COUNTERS (corners) ── */
+#counters{
+  grid-column:1/-1;grid-row:1/4;
+  pointer-events:none;position:relative;
+}
+/* We'll do this differently — faction labels built into reserve strip headers */
+
+/* ── COMBAT OVERLAY ── */
+#combat-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(2,4,8,.97);z-index:100;
+  flex-direction:column;align-items:center;justify-content:flex-start;
+  padding:6px;overflow-y:auto;
+}
+#combat-overlay.active{display:flex;}
+#combat-title{
+  font-family:'Orbitron',monospace;font-size:clamp(.65rem,2.5vw,1rem);
+  font-weight:900;color:#ef5350;text-shadow:0 0 18px rgba(239,83,80,.8);
+  letter-spacing:.18em;margin-bottom:6px;animation:flicker 2s infinite;flex-shrink:0;
+}
+@keyframes flicker{0%,95%,100%{opacity:1;}96%{opacity:.7;}98%{opacity:.5;}}
+#arena-wrap{width:min(620px,97vw);flex-shrink:0;}
+#arena{
+  background:#05080d;border:2px solid #1a2a3a;
+  position:relative;overflow:hidden;width:100%;
+  height:clamp(160px,36vw,260px);
+}
+#arena::before{
+  content:'';position:absolute;inset:0;
+  background:
+    linear-gradient(rgba(26,42,58,.2) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(26,42,58,.2) 1px,transparent 1px);
+  background-size:26px 26px;pointer-events:none;
+}
+#arena::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(255,213,79,.12),transparent);}
+.fighter{position:absolute;display:flex;align-items:center;justify-content:center;z-index:10;pointer-events:none;}
+.bullet{position:absolute;height:5px;border-radius:3px;z-index:9;pointer-events:none;}
+@keyframes hitflash{0%{filter:brightness(4);}100%{filter:brightness(1);}}
+.hit-flash{animation:hitflash .15s ease-out;}
+#arena-info{
+  display:flex;justify-content:space-between;align-items:flex-start;
+  width:min(620px,97vw);margin-top:4px;font-size:.54rem;flex-shrink:0;
+}
+.arena-side{display:flex;flex-direction:column;gap:2px;}
+.arena-side.right{align-items:flex-end;}
+.arena-name{font-family:'Orbitron',monospace;font-size:.56rem;font-weight:700;}
+.hp-bar-wrap{width:min(120px,32vw);height:7px;background:#1a2a3a;border-radius:3px;overflow:hidden;}
+.hp-bar-fill{height:100%;border-radius:3px;transition:width .1s;}
+.hp-pips{display:flex;gap:2px;margin-top:2px;}
+.hp-pip{width:9px;height:9px;border-radius:2px;background:#1a2a3a;border:1px solid #2a3a4a;transition:background .1s;}
+.hp-pip.full{background:var(--pip-col,#69f0ae);}
+/* Touch controls */
+#touch-controls{
+  display:flex;align-items:center;justify-content:space-between;
+  width:min(620px,97vw);margin-top:8px;gap:6px;flex-shrink:0;
+}
+#tc-move{display:flex;flex-direction:column;gap:5px;}
+.tc-btn{
+  background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.2);
+  border-radius:10px;color:#fff;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;user-select:none;-webkit-user-select:none;
+  touch-action:none;-webkit-tap-highlight-color:transparent;
+  transition:background .08s;
+}
+.tc-btn:active,.tc-btn.pressed{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5);}
+#btn-up,#btn-down{width:68px;height:54px;font-size:1.4rem;}
+#btn-fire{width:86px;height:86px;border-color:rgba(239,83,80,.7);color:#ef5350;font-size:1.9rem;background:rgba(239,83,80,.08);}
+#btn-fire:active,#btn-fire.pressed{background:rgba(239,83,80,.3);border-color:#ef5350;}
+#combat-result{
+  display:none;position:absolute;inset:0;background:rgba(0,0,0,.88);
+  flex-direction:column;align-items:center;justify-content:center;
+  font-family:'Orbitron',monospace;z-index:20;
+}
+#combat-result.show{display:flex;}
+#result-text{font-size:clamp(.8rem,3vw,1.3rem);font-weight:900;color:var(--gold);text-shadow:0 0 28px rgba(255,213,79,.8);margin-bottom:5px;}
+#result-sub{font-size:.52rem;color:var(--dim);margin-bottom:3px;}
+.btn{font-family:'Orbitron',monospace;font-size:.5rem;font-weight:700;letter-spacing:.1em;padding:7px 16px;border:1px solid;border-radius:3px;cursor:pointer;background:transparent;transition:all .2s;text-transform:uppercase;-webkit-tap-highlight-color:transparent;}
+.btn-gold{border-color:var(--gold);color:var(--gold);}
+.btn-gold:active{background:rgba(255,213,79,.15);}
+
+/* ── WIN ── */
+#win-overlay{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.97);
+  z-index:200;flex-direction:column;align-items:center;justify-content:center;
+  font-family:'Orbitron',monospace;text-align:center;padding:20px;
+}
+#win-overlay.active{display:flex;}
+#win-title{font-size:clamp(1rem,5vw,2rem);font-weight:900;color:var(--gold);text-shadow:0 0 40px rgba(255,213,79,.9);margin-bottom:10px;animation:gp 2s infinite;}
+@keyframes gp{0%,100%{text-shadow:0 0 40px rgba(255,213,79,.9);}50%{text-shadow:0 0 80px rgba(255,213,79,1);}}
+#win-sub{font-size:.6rem;color:var(--dim);margin-bottom:16px;}
+
+/* ── TEAM SELECT ── */
+#team-select{
+  display:flex;position:fixed;inset:0;background:rgba(0,0,0,.98);
+  z-index:300;flex-direction:column;align-items:center;justify-content:center;
+  padding:16px;text-align:center;
+}
+#team-select h2{font-family:'Orbitron',monospace;font-size:clamp(.75rem,3vw,1.2rem);font-weight:900;color:var(--gold);letter-spacing:.12em;margin-bottom:6px;}
+#team-select p{font-size:.55rem;color:var(--dim);margin-bottom:16px;letter-spacing:.06em;line-height:1.6;}
+.team-options{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;}
+.team-card{
+  border:2px solid var(--border);background:var(--panel);border-radius:10px;
+  padding:14px 16px;cursor:pointer;transition:all .2s;
+  max-width:200px;text-align:left;-webkit-tap-highlight-color:transparent;
+}
+.team-card:active{border-color:var(--gold);box-shadow:0 0 18px rgba(255,213,79,.35);}
+.team-card-title{font-family:'Orbitron',monospace;font-size:.68rem;font-weight:900;letter-spacing:.08em;margin-bottom:8px;}
+.team-card-members{display:flex;flex-direction:column;gap:4px;}
+.team-member{font-size:.54rem;padding:3px 6px;border-radius:3px;border:1px solid rgba(255,255,255,.1);}
+.team-card-vs{font-size:.46rem;color:var(--dim);margin-top:8px;}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="top-bar">
+  <div id="game-title">⚔ GRANDMOFFMOTH</div>
+  <div id="turn-strip">—</div>
+  <button id="btn-reset-top">NEW GAME</button>
+</div>
+
+<!-- MAIN GAME AREA -->
+<div id="game-area">
+  <!-- Reserve strips (filled by JS) -->
+  <div class="reserve-strip" id="reserve-N"></div>
+  <div class="reserve-strip" id="reserve-W"></div>
+  <div id="board-wrap"><div id="board"></div></div>
+  <div class="reserve-strip" id="reserve-E"></div>
+  <div class="reserve-strip" id="reserve-S"></div>
+  <!-- Status bar -->
+  <div id="status-bar">
+    <div id="status-msg">Initialising…</div>
+    <div id="log-latest"></div>
+    <button id="btn-pass">PASS</button>
+  </div>
+</div>
+
+<!-- COMBAT OVERLAY -->
+<div id="combat-overlay">
+  <div id="combat-title">⚔ COMBAT ⚔</div>
+  <div id="arena-wrap">
+    <div id="arena">
+      <div id="fighter-atk" class="fighter"></div>
+      <div id="fighter-def" class="fighter"></div>
+      <div id="combat-result">
+        <div id="result-text">VICTORY</div>
+        <div id="result-sub"></div>
+        <button class="btn btn-gold" id="btn-continue" style="margin-top:12px">CONTINUE →</button>
+      </div>
+    </div>
+    <div id="arena-info">
+      <div class="arena-side">
+        <div class="arena-name" id="atk-name">ATK</div>
+        <div class="hp-bar-wrap"><div class="hp-bar-fill" id="atk-hp-bar" style="width:100%"></div></div>
+        <div class="hp-pips" id="atk-pips"></div>
+      </div>
+      <div style="font-size:.54rem;color:var(--dim);align-self:center;font-family:'Orbitron',monospace;font-weight:700">VS</div>
+      <div class="arena-side right">
+        <div class="arena-name" id="def-name">DEF</div>
+        <div class="hp-bar-wrap"><div class="hp-bar-fill" id="def-hp-bar" style="width:100%"></div></div>
+        <div class="hp-pips" id="def-pips" style="flex-direction:row-reverse"></div>
+      </div>
+    </div>
+  </div>
+  <div id="touch-controls">
+    <div id="tc-move">
+      <div class="tc-btn" id="btn-up">▲</div>
+      <div class="tc-btn" id="btn-down">▼</div>
+    </div>
+    <div style="font-size:.44rem;color:var(--dim);text-align:center;line-height:1.9">
+      MOVE to dodge<br>FIRE to shoot<br>
+      <span style="font-size:.38rem;color:#3a5a6a">W/S · SPACE</span>
+    </div>
+    <div><div class="tc-btn" id="btn-fire">🔫</div></div>
+  </div>
+</div>
+
+<!-- WIN OVERLAY -->
+<div id="win-overlay">
+  <div id="win-title">VICTORY!</div>
+  <div id="win-sub"></div>
+  <button class="btn btn-gold" id="btn-win-reset">PLAY AGAIN</button>
+</div>
+
+<!-- TEAM SELECT OVERLAY -->
+<div id="team-select">
+  <h2>CHOOSE YOUR ALLIANCE</h2>
+  <p>You control two factions.<br>The AI controls the other two.</p>
+  <div class="team-options">
+    <div class="team-card" id="pick-NW">
+      <div class="team-card-title" style="color:var(--nc)">IMPERIAL AXIS</div>
+      <div class="team-card-members">
+        <div class="team-member" style="color:var(--nc);border-color:var(--nc)">▲ Stormtroopers (North)</div>
+        <div class="team-member" style="color:var(--wc);border-color:var(--wc)">◀ German Reich (West)</div>
+      </div>
+      <div class="team-card-vs">vs Jedi &amp; Allies (AI)</div>
+    </div>
+    <div class="team-card" id="pick-SE">
+      <div class="team-card-title" style="color:var(--sc)">RESISTANCE PACT</div>
+      <div class="team-card-members">
+        <div class="team-member" style="color:var(--sc);border-color:var(--sc)">▼ Jedi Order (South)</div>
+        <div class="team-member" style="color:var(--ec);border-color:var(--ec)">▶ Allied Forces (East)</div>
+      </div>
+      <div class="team-card-vs">vs Stormtroopers &amp; Germans (AI)</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// SVG SPRITES
+// ══════════════════════════════════════════════════════
+function mkSprite(faction, sz) {
+  sz = sz || 22;
+  const h = Math.round(sz * 1.5);
+  const sprites = {
+    N:`<svg width="${sz}" height="${h}" viewBox="0 0 28 42" xmlns="http://www.w3.org/2000/svg">
+      <rect x="8" y="32" width="5" height="9" rx="2" fill="#c0c8d0"/>
+      <rect x="15" y="32" width="5" height="9" rx="2" fill="#c0c8d0"/>
+      <rect x="3" y="19" width="5" height="10" rx="2" fill="#d0d8e0" stroke="#999" stroke-width=".7"/>
+      <rect x="20" y="19" width="5" height="10" rx="2" fill="#d0d8e0" stroke="#999" stroke-width=".7"/>
+      <rect x="7" y="18" width="14" height="14" rx="2" fill="#d8e0ea" stroke="#999" stroke-width=".8"/>
+      <rect x="10" y="20" width="8" height="4" rx="1" fill="#b0bac4"/>
+      <ellipse cx="14" cy="11" rx="8" ry="9" fill="#eaeff4" stroke="#aaa" stroke-width=".8"/>
+      <path d="M7 11 Q14 7.5 21 11 Q21 15.5 14 16.5 Q7 15.5 7 11Z" fill="#141422"/>
+      <path d="M8 10.5 Q14 8 20 10.5" stroke="#4fc3f7" stroke-width=".7" fill="none" opacity=".7"/>
+      <rect x="24" y="24" width="7" height="2.5" rx=".8" fill="#777"/>
+    </svg>`,
+    S:`<svg width="${sz}" height="${h}" viewBox="0 0 28 42" xmlns="http://www.w3.org/2000/svg">
+      <path d="M6 18 Q6 14 14 14 Q22 14 22 18 L24 41 Q14 43 4 41Z" fill="#6b4c2a" stroke="#3a2808" stroke-width=".8"/>
+      <path d="M10 18 L14 15.5 L18 18 L17 39 Q14 40 11 39Z" fill="#8b6a3a"/>
+      <rect x="6" y="26" width="16" height="3" rx="1" fill="#3a2808"/>
+      <path d="M6 18 L2 29 Q2 31 4.5 31 L8 23Z" fill="#6b4c2a"/>
+      <path d="M22 18 L26 29 Q26 31 23.5 31 L20 23Z" fill="#6b4c2a"/>
+      <ellipse cx="14" cy="10" rx="6.5" ry="7.5" fill="#d4a87a"/>
+      <path d="M7 8 Q7 1.5 14 1.5 Q21 1.5 21 8 L20.5 12 Q14 10.5 7.5 12Z" fill="#4a2c0a"/>
+      <ellipse cx="11.5" cy="10" rx="1.2" ry="1.3" fill="#1a0a00"/>
+      <ellipse cx="16.5" cy="10" rx="1.2" ry="1.3" fill="#1a0a00"/>
+      <rect x="23.5" y="18" width="2" height="19" rx="1" fill="#777"/>
+      <rect x="23.6" y="5" width="1.8" height="15" rx=".9" fill="#00ff88"/>
+    </svg>`,
+    W:`<svg width="${sz}" height="${h}" viewBox="0 0 28 42" xmlns="http://www.w3.org/2000/svg">
+      <rect x="8" y="32" width="5" height="9" rx="1.5" fill="#4a5040"/>
+      <rect x="15" y="32" width="5" height="9" rx="1.5" fill="#4a5040"/>
+      <rect x="8" y="38" width="5" height="3" rx="1" fill="#1e1810"/>
+      <rect x="15" y="38" width="5" height="3" rx="1" fill="#1e1810"/>
+      <rect x="3" y="19" width="5" height="9" rx="2" fill="#5a6050" stroke="#3a4030" stroke-width=".6"/>
+      <rect x="20" y="19" width="5" height="9" rx="2" fill="#5a6050" stroke="#3a4030" stroke-width=".6"/>
+      <rect x="7" y="18" width="14" height="14" rx="1.5" fill="#5e6454" stroke="#3a4030" stroke-width=".8"/>
+      <rect x="7" y="18" width="14" height="4.5" rx="1" fill="#6e7464"/>
+      <rect x="7" y="28" width="14" height="3" rx=".8" fill="#2e2818"/>
+      <ellipse cx="14" cy="11" rx="6.5" ry="7" fill="#c4a472"/>
+      <path d="M6.5 11 Q6.5 3.5 14 2.8 Q21.5 3.5 21.5 11 L20.5 13 Q14 12 7.5 13Z" fill="#5a6050" stroke="#3a4030" stroke-width=".8"/>
+      <rect x="6.5" y="11" width="15" height="2.2" rx="1.1" fill="#424840"/>
+      <ellipse cx="11.5" cy="11.5" rx="1" ry="1.1" fill="#180e00"/>
+      <ellipse cx="16.5" cy="11.5" rx="1" ry="1.1" fill="#180e00"/>
+      <rect x="22" y="15" width="2.2" height="24" rx=".9" fill="#5a3c14"/>
+      <rect x="22" y="11" width="2.2" height="7" rx=".7" fill="#888"/>
+    </svg>`,
+    E:`<svg width="${sz}" height="${h}" viewBox="0 0 28 42" xmlns="http://www.w3.org/2000/svg">
+      <rect x="8" y="32" width="5" height="9" rx="1.5" fill="#5e5c28"/>
+      <rect x="15" y="32" width="5" height="9" rx="1.5" fill="#5e5c28"/>
+      <rect x="8" y="38" width="5" height="3" rx="1" fill="#1e1206"/>
+      <rect x="15" y="38" width="5" height="3" rx="1" fill="#1e1206"/>
+      <rect x="3" y="19" width="5" height="9" rx="2" fill="#6b6830" stroke="#4a4a1a" stroke-width=".6"/>
+      <rect x="20" y="19" width="5" height="9" rx="2" fill="#6b6830" stroke="#4a4a1a" stroke-width=".6"/>
+      <rect x="7" y="18" width="14" height="14" rx="1.5" fill="#6e6b2e" stroke="#4a4a1a" stroke-width=".8"/>
+      <rect x="10" y="19" width="8" height="5" rx="1" fill="#7a7838"/>
+      <rect x="7" y="28" width="14" height="3" rx=".8" fill="#3a3808"/>
+      <ellipse cx="14" cy="11" rx="6.5" ry="7" fill="#c4a472"/>
+      <path d="M5 11 Q5 2.5 14 2 Q23 2.5 23 11 Q23 13.5 14 14.5 Q5 13.5 5 11Z" fill="#747028" stroke="#505018" stroke-width=".8"/>
+      <ellipse cx="11.5" cy="11" rx="1" ry="1.1" fill="#180e00"/>
+      <ellipse cx="16.5" cy="11" rx="1" ry="1.1" fill="#180e00"/>
+      <rect x="22" y="15" width="2.2" height="24" rx=".9" fill="#5a3c14"/>
+      <rect x="22" y="11" width="2.2" height="7" rx=".7" fill="#888"/>
+    </svg>`
+  };
+  return sprites[faction] || '';
+}
+
+// ══════════════════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════════════════
+const FACTIONS   = ['N','S','W','E'];
+const NAMES      = {N:'Stormtroopers', S:'Jedi Order', W:'German Reich', E:'Allied Forces'};
+const COLORS     = {N:'#4fc3f7', S:'#69f0ae', W:'#b0bec5', E:'#ef9a9a'};
+const TURN_ORDER = ['N','E','S','W'];
+const MAX_HP     = 5;
+const BSTATS     = {
+  N:{fr:1100, bs:0.16, bc:'#4fc3f7', bw:14},
+  S:{fr:1400, bs:0.13, bc:'#69f0ae', bw:16},
+  W:{fr:1700, bs:0.22, bc:'#ffd54f', bw:11},
+  E:{fr:1200, bs:0.16, bc:'#ef5350', bw:14},
+};
+let HUMAN_ALLIANCE = ['N','W'];
+
+// ══════════════════════════════════════════════════════
+// GAME STATE
+// ══════════════════════════════════════════════════════
+let gs;
+let selectedReserve = null; // {unitId, faction} — a reserve token the player tapped
+
+function initGame() {
+  selectedReserve = null;
+  gs = {
+    board: Array.from({length:10}, ()=>Array.from({length:10}, ()=>({faction:null,unitId:null}))),
+    units:{}, uc:0, ti:0, turnCount:1,
+    phase:'BOARD', selected:null, validMoves:[], combat:null
+  };
+  FACTIONS.forEach(f => {
+    for(let i=0;i<10;i++){
+      const id=++gs.uc;
+      gs.units[id]={id,faction:f,status:'RESERVE',x:null,y:null,deflectUsed:false};
+    }
+  });
+  renderAll();
+  addLog('Warboard active — ' + NAMES[curFac()] + ' moves first.');
+  // If first turn is AI, kick it off
+  if(!isHuman(curFac())) setTimeout(aiTurn, 700);
+  else updateStatus();
+}
+
+function curFac()    { return TURN_ORDER[gs.ti % 4]; }
+function isHuman(f)  { return HUMAN_ALLIANCE.includes(f); }
+function isElim(f)   { return Object.values(gs.units).filter(u=>u.faction===f&&u.status!=='DEAD').length===0; }
+
+// ══════════════════════════════════════════════════════
+// TURN MANAGEMENT
+// ══════════════════════════════════════════════════════
+function advanceTurn() {
+  gs.selected = null; gs.validMoves = []; selectedReserve = null;
+  gs.ti++;
+  gs.turnCount = Math.floor(gs.ti/4)+1;
+  // Skip up to 4 eliminated factions
+  for(let i=0;i<4;i++){
+    if(!isElim(curFac())) break;
+    gs.ti++;
+  }
+  renderAll();
+  if(checkWin()) return;
+  if(!isHuman(curFac())) setTimeout(aiTurn, 700);
+  else updateStatus();
+}
+
+function checkWin() {
+  const alive = FACTIONS.filter(f=>!isElim(f));
+  if(alive.length===1){
+    document.getElementById('win-title').textContent = NAMES[alive[0]].toUpperCase()+' VICTORIOUS!';
+    document.getElementById('win-sub').textContent   = 'All other factions eliminated.';
+    document.getElementById('win-overlay').classList.add('active');
+    return true;
+  }
+  if(alive.length===0){
+    document.getElementById('win-title').textContent = 'MUTUAL DESTRUCTION';
+    document.getElementById('win-sub').textContent   = 'No faction survives.';
+    document.getElementById('win-overlay').classList.add('active');
+    return true;
+  }
+  return false;
+}
+
+// ══════════════════════════════════════════════════════
+// RENDER — reserve strips + board
+// ══════════════════════════════════════════════════════
+function renderAll() {
+  renderReserves();
+  renderBoard();
+  updateTurnStrip();
+}
+
+function updateTurnStrip() {
+  const f = curFac();
+  const col = COLORS[f];
+  const who = isHuman(f) ? 'YOUR TURN' : 'AI THINKING…';
+  document.getElementById('turn-strip').innerHTML =
+    `<span style="color:${col}">${NAMES[f].toUpperCase()}</span> <span style="color:var(--dim);font-size:.42rem">${who}</span>`;
+}
+
+function updateStatus() {
+  const f = curFac(); const col = COLORS[f];
+  const edgeLabels = {N:'top row ▲',S:'bottom row ▼',W:'left column ◀',E:'right column ▶'};
+  const hasR = Object.values(gs.units).some(u=>u.faction===f&&u.status==='RESERVE');
+  const hasB = Object.values(gs.units).some(u=>u.faction===f&&u.status==='ON_BOARD');
+  let msg = '';
+  if(selectedReserve){
+    msg = `<span style="color:${col}">Unit selected</span> — tap the <span style="color:#69f0ae">${edgeLabels[f]}</span> to deploy`;
+  } else if(gs.selected){
+    msg = `<span style="color:${col}">Unit selected</span> — tap a <span style="color:#69f0ae">green cell</span> to move`;
+  } else {
+    if(hasR) msg += `Tap a <span style="color:${col}">reserve soldier</span> on the ${edgeLabels[f]} edge, then tap board to deploy. `;
+    if(hasB) msg += `Or tap a <span style="color:${col}">soldier on the board</span> to move.`;
+    if(!hasR&&!hasB) msg = 'No units — pass turn.';
+  }
+  document.getElementById('status-msg').innerHTML = msg;
+}
+
+// ── Reserve strips ──
+function computeTokenSize() {
+  // Try to fit 10 tokens along the board's short dimension
+  const boardEl = document.getElementById('board');
+  const W = boardEl.clientWidth  || window.innerWidth * 0.7;
+  const H = boardEl.clientHeight || window.innerHeight * 0.5;
+  const shortSide = Math.min(W, H);
+  return Math.max(14, Math.min(26, Math.floor(shortSide / 12)));
+}
+
+function renderReserves() {
+  const sz = computeTokenSize();
+  const f = curFac();
+  FACTIONS.forEach(faction => {
+    const stripId = {N:'reserve-N',S:'reserve-S',W:'reserve-W',E:'reserve-E'}[faction];
+    const strip = document.getElementById(stripId);
+    strip.innerHTML = '';
+    const units = Object.values(gs.units).filter(u=>u.faction===faction&&u.status==='RESERVE');
+    const dead  = Object.values(gs.units).filter(u=>u.faction===faction&&u.status==='DEAD').length;
+    const onBoard = Object.values(gs.units).filter(u=>u.faction===faction&&u.status==='ON_BOARD').length;
+    // Faction mini-label
+    const lbl = document.createElement('div');
+    lbl.style.cssText=`font-family:'Orbitron',monospace;font-size:${Math.max(7,sz*0.38)}px;font-weight:700;color:${COLORS[faction]};opacity:.8;flex-shrink:0;padding:1px 2px;`;
+    // For N/S horizontal strips show count; W/E vertical show rotated
+    if(faction==='N'||faction==='S'){
+      lbl.style.writingMode='horizontal-tb';
+      lbl.textContent = `${units.length}▣`;
+    } else {
+      lbl.style.writingMode='vertical-rl';
+      lbl.textContent = `${units.length}▣`;
+    }
+    strip.appendChild(lbl);
+    // Tokens
+    units.forEach(u => {
+      const tok = document.createElement('div');
+      tok.className = 'res-token';
+      if(isHuman(faction)) tok.classList.add('human-token');
+      if(faction===f && isHuman(faction)) tok.classList.add('active-turn');
+      if(selectedReserve && selectedReserve.unitId===u.id) tok.classList.add('selected-reserve');
+      tok.style.cssText=`width:${sz}px;height:${sz*1.5}px;`;
+      tok.innerHTML = mkSprite(faction, sz);
+      if(isHuman(faction) && faction===f){
+        tok.addEventListener('click', ()=>onReserveClick(u.id, faction));
+        tok.addEventListener('touchend', e=>{e.preventDefault();onReserveClick(u.id,faction);},{passive:false});
+      }
+      strip.appendChild(tok);
+    });
+    // Dead indicator
+    if(dead>0){
+      const d=document.createElement('div');
+      d.style.cssText=`font-size:${Math.max(7,sz*0.35)}px;color:#4a3a3a;flex-shrink:0;padding:1px;`;
+      d.textContent=`✕${dead}`;
+      strip.appendChild(d);
+    }
+  });
+}
+
+function renderBoard() {
+  const boardEl = document.getElementById('board');
+  boardEl.innerHTML='';
+  for(let y=0;y<10;y++){
+    for(let x=0;x<10;x++){
+      const cell = document.createElement('div');
+      cell.className='cell';
+      if(y===0) cell.classList.add('entry-n');
+      if(y===9) cell.classList.add('entry-s');
+      if(x===0) cell.classList.add('entry-w');
+      if(x===9) cell.classList.add('entry-e');
+      if(gs.selected!=null){
+        const su=gs.units[gs.selected];
+        if(su&&su.x===x&&su.y===y) cell.classList.add('selected');
+      }
+      if(gs.validMoves.some(m=>m.x===x&&m.y===y)) cell.classList.add('valid-move');
+      const occ=gs.board[y][x];
+      if(occ.unitId){
+        const sz=computeTokenSize();
+        cell.innerHTML=mkSprite(occ.faction,sz);
+      }
+      cell.addEventListener('click',()=>onCellClick(x,y));
+      cell.addEventListener('touchend',e=>{e.preventDefault();onCellClick(x,y);},{passive:false});
+      boardEl.appendChild(cell);
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// INTERACTION
+// ══════════════════════════════════════════════════════
+function onReserveClick(uid, faction) {
+  if(gs.phase!=='BOARD') return;
+  if(!isHuman(curFac()) || faction!==curFac()) return;
+  // Toggle selection
+  if(selectedReserve && selectedReserve.unitId===uid){
+    selectedReserve=null;
+  } else {
+    selectedReserve={unitId:uid, faction};
+    gs.selected=null; gs.validMoves=[];
+  }
+  renderAll();
+  updateStatus();
+}
+
+function onCellClick(x, y) {
+  if(gs.phase!=='BOARD') return;
+  if(!isHuman(curFac())) return;
+  const f = curFac();
+  const cell = gs.board[y][x];
+
+  // ── If a reserve token is selected → try to deploy ──
+  if(selectedReserve){
+    if(canDeployAt(f,x,y)){
+      deployUnit(selectedReserve.unitId, x, y);
+      selectedReserve=null;
+    } else {
+      // Tapped elsewhere — cancel reserve selection
+      selectedReserve=null;
+      gs.selected=null; gs.validMoves=[];
+      renderAll(); updateStatus();
+    }
+    return;
+  }
+
+  // ── If a board unit is selected → try to move ──
+  if(gs.selected!=null && gs.validMoves.some(m=>m.x===x&&m.y===y)){
+    executeMove(gs.selected,x,y,f);
+    return;
+  }
+
+  // ── Tap own on-board unit → select it ──
+  if(cell.faction===f){
+    if(gs.selected===cell.unitId){
+      gs.selected=null; gs.validMoves=[];
+    } else {
+      gs.selected=cell.unitId;
+      gs.validMoves=getValidMoves(cell.unitId);
+      selectedReserve=null;
+    }
+    renderBoard();
+    updateStatus();
+    return;
+  }
+
+  // ── Tap elsewhere → deselect ──
+  gs.selected=null; gs.validMoves=[];
+  renderBoard(); updateStatus();
+}
+
+function canDeployAt(f,x,y){
+  if(gs.board[y][x].faction) return false;
+  return(f==='N'&&y===0)||(f==='S'&&y===9)||(f==='W'&&x===0)||(f==='E'&&x===9);
+}
+
+function deployUnit(uid,x,y){
+  const u=gs.units[uid];
+  u.status='ON_BOARD'; u.x=x; u.y=y;
+  gs.board[y][x]={faction:u.faction, unitId:uid};
+  gs.selected=null; gs.validMoves=[]; selectedReserve=null;
+  addLog(`${NAMES[u.faction]} deployed → (${x},${y})`);
+  renderAll(); advanceTurn();
+}
+
+function getValidMoves(uid){
+  const u=gs.units[uid];
+  if(!u||u.status!=='ON_BOARD') return[];
+  const moves=[];
+  [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]].forEach(([dx,dy])=>{
+    for(let s=1;s<=3;s++){
+      const nx=u.x+dx*s, ny=u.y+dy*s;
+      if(nx<0||nx>9||ny<0||ny>9) break;
+      const occ=gs.board[ny][nx];
+      if(occ.faction===u.faction) break;
+      moves.push({x:nx,y:ny});
+      if(occ.faction) break;
+    }
+  });
+  return moves;
+}
+
+function executeMove(uid,tx,ty,faction){
+  const u=gs.units[uid];
+  const tc=gs.board[ty][tx];
+  gs.board[u.y][u.x]={faction:null,unitId:null};
+  gs.selected=null; gs.validMoves=[]; selectedReserve=null;
+  if(tc.faction&&tc.faction!==faction){
+    addLog(`⚔ ${NAMES[faction]} attacks ${NAMES[tc.faction]}!`);
+    renderAll();
+    startCombat(uid,tc.unitId,tx,ty);
+  } else {
+    u.x=tx; u.y=ty;
+    gs.board[ty][tx]={faction,unitId:uid};
+    addLog(`${NAMES[faction]} moved → (${tx},${ty})`);
+    renderAll(); advanceTurn();
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// AI
+// ══════════════════════════════════════════════════════
+function aiTurn(){
+  const f=curFac();
+  if(isElim(f)){advanceTurn();return;}
+  const onBoard=Object.values(gs.units).filter(u=>u.faction===f&&u.status==='ON_BOARD');
+  const reserve=Object.values(gs.units).filter(u=>u.faction===f&&u.status==='RESERVE');
+  // 1. Attack
+  for(const u of onBoard){
+    const moves=getValidMoves(u.id);
+    const atk=moves.find(m=>gs.board[m.y][m.x].faction&&gs.board[m.y][m.x].faction!==f);
+    if(atk){executeMove(u.id,atk.x,atk.y,f);return;}
+  }
+  // 2. Move toward center (furthest unit first)
+  const sorted=onBoard.slice().sort((a,b)=>(Math.abs(b.x-4.5)+Math.abs(b.y-4.5))-(Math.abs(a.x-4.5)+Math.abs(a.y-4.5)));
+  for(const u of sorted){
+    const moves=getValidMoves(u.id);
+    if(!moves.length) continue;
+    const best=moves.reduce((a,b)=>(Math.abs(a.x-4.5)+Math.abs(a.y-4.5))<(Math.abs(b.x-4.5)+Math.abs(b.y-4.5))?a:b);
+    executeMove(u.id,best.x,best.y,f);
+    return;
+  }
+  // 3. Deploy
+  if(reserve.length>0){
+    const entries=getEntryZone(f).filter(e=>!gs.board[e.y][e.x].faction);
+    if(entries.length>0){
+      const spot=entries[Math.floor(entries.length/2)];
+      deployUnit(reserve[0].id,spot.x,spot.y);
+      return;
+    }
+  }
+  addLog(`${NAMES[f]} passes.`);
+  advanceTurn();
+}
+
+function getEntryZone(f){
+  const c=[];
+  if(f==='N') for(let x=0;x<10;x++) c.push({x,y:0});
+  if(f==='S') for(let x=0;x<10;x++) c.push({x,y:9});
+  if(f==='W') for(let y=0;y<10;y++) c.push({x:0,y});
+  if(f==='E') for(let y=0;y<10;y++) c.push({x:9,y});
+  return c;
+}
+
+// ══════════════════════════════════════════════════════
+// COMBAT
+// ══════════════════════════════════════════════════════
+let CE=null;
+
+function startCombat(atkId,defId,tx,ty){
+  gs.phase='COMBAT';
+  gs.combat={atkId,defId,tx,ty};
+  CE=new Arena(atkId,defId);
+  CE.start();
+}
+
+class Arena{
+  constructor(atkId,defId){
+    this.atkId=atkId; this.defId=defId;
+    this.atk=gs.units[atkId]; this.def=gs.units[defId];
+    this.atkHp=MAX_HP; this.defHp=MAX_HP;
+    this.bullets=[]; this.running=false; this.dead=false; this.frameId=null;
+    this.W=500; this.H=220;
+    this.atkX=0; this.atkY=0; this.defX=0; this.defY=0;
+    this.lastAtkFire=0; this.lastDefFire=0;
+    this.aiDir=0; this.aiCd=0; this.aiDirAtk=0; this.aiCdAtk=0;
+    this.winner=null;
+    this.keys={}; this.touchUp=false; this.touchDown=false; this.firePressed=false;
+    this._kd=(e)=>{this.keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','KeyW','KeyS','KeyF'].includes(e.code))e.preventDefault();};
+    this._ku=(e)=>{this.keys[e.code]=false;};
+  }
+
+  start(){
+    document.getElementById('combat-overlay').classList.add('active');
+    document.getElementById('combat-result').classList.remove('show');
+    requestAnimationFrame(()=>{
+      const arenaEl=document.getElementById('arena');
+      this.W=arenaEl.clientWidth||500; this.H=arenaEl.clientHeight||200;
+      this.atkX=this.W*0.11; this.defX=this.W*0.89;
+      this.atkY=this.H*0.5;  this.defY=this.H*0.5;
+      const atkHuman=isHuman(this.atk.faction);
+      const defHuman=isHuman(this.def.faction);
+      document.getElementById('atk-name').textContent=NAMES[this.atk.faction]+(atkHuman?' (YOU)':' (AI)');
+      document.getElementById('atk-name').style.color=COLORS[this.atk.faction];
+      document.getElementById('def-name').textContent=NAMES[this.def.faction]+(defHuman?' (YOU)':' (AI)');
+      document.getElementById('def-name').style.color=COLORS[this.def.faction];
+      document.getElementById('atk-hp-bar').style.background=COLORS[this.atk.faction];
+      document.getElementById('def-hp-bar').style.background=COLORS[this.def.faction];
+      document.getElementById('fighter-atk').innerHTML=mkSprite(this.atk.faction,38);
+      document.getElementById('fighter-def').innerHTML=`<div style="transform:scaleX(-1)">${mkSprite(this.def.faction,38)}</div>`;
+      arenaEl.querySelectorAll('.bullet').forEach(b=>b.remove());
+      this.bullets=[];
+      this.updateHP();
+      document.addEventListener('keydown',this._kd);
+      document.addEventListener('keyup',this._ku);
+      this.setupTouch();
+      this.running=true; this.lastTs=performance.now();
+      this.frameId=requestAnimationFrame(t=>this.loop(t));
+    });
+  }
+
+  setupTouch(){
+    const up=document.getElementById('btn-up');
+    const dn=document.getElementById('btn-down');
+    const fi=document.getElementById('btn-fire');
+    this._tu1=()=>{this.touchUp=true;up.classList.add('pressed');};
+    this._tu0=()=>{this.touchUp=false;up.classList.remove('pressed');};
+    this._td1=()=>{this.touchDown=true;dn.classList.add('pressed');};
+    this._td0=()=>{this.touchDown=false;dn.classList.remove('pressed');};
+    this._tf1=()=>{this.firePressed=true;fi.classList.add('pressed');};
+    this._tf0=()=>{this.firePressed=false;fi.classList.remove('pressed');};
+    ['touchstart','mousedown'].forEach(ev=>{up.addEventListener(ev,this._tu1,{passive:true});dn.addEventListener(ev,this._td1,{passive:true});fi.addEventListener(ev,this._tf1,{passive:true});});
+    ['touchend','touchcancel','mouseup','mouseleave'].forEach(ev=>{up.addEventListener(ev,this._tu0,{passive:true});dn.addEventListener(ev,this._td0,{passive:true});fi.addEventListener(ev,this._tf0,{passive:true});});
+  }
+
+  cleanupTouch(){
+    const up=document.getElementById('btn-up');
+    const dn=document.getElementById('btn-down');
+    const fi=document.getElementById('btn-fire');
+    ['touchstart','mousedown'].forEach(ev=>{up.removeEventListener(ev,this._tu1);dn.removeEventListener(ev,this._td1);fi.removeEventListener(ev,this._tf1);});
+    ['touchend','touchcancel','mouseup','mouseleave'].forEach(ev=>{up.removeEventListener(ev,this._tu0);dn.removeEventListener(ev,this._td0);fi.removeEventListener(ev,this._tf0);});
+    up.classList.remove('pressed');dn.classList.remove('pressed');fi.classList.remove('pressed');
+  }
+
+  loop(ts){
+    if(!this.running)return;
+    const dt=Math.min(ts-this.lastTs,50);
+    this.lastTs=ts;
+    this.update(ts,dt);
+    this.render();
+    this.frameId=requestAnimationFrame(t=>this.loop(t));
+  }
+
+  update(ts,dt){
+    const spd=0.06*dt;
+    const mar=28;
+    const atkHuman=isHuman(this.atk.faction);
+    const defHuman=isHuman(this.def.faction);
+    const goUp  =this.keys['KeyW']||this.keys['ArrowUp']||this.touchUp;
+    const goDown =this.keys['KeyS']||this.keys['ArrowDown']||this.touchDown;
+    const fire   =this.keys['Space']||this.keys['KeyF']||this.firePressed;
+
+    // ── Human attacker ──
+    if(atkHuman){
+      if(goUp)   this.atkY=Math.max(mar,this.atkY-spd);
+      if(goDown) this.atkY=Math.min(this.H-mar,this.atkY+spd);
+      if(fire&&ts-this.lastAtkFire>BSTATS[this.atk.faction].fr){this.fireBullet('atk');this.lastAtkFire=ts;}
+    }
+    // ── Human defender ──
+    if(defHuman){
+      if(goUp)   this.defY=Math.max(mar,this.defY-spd);
+      if(goDown) this.defY=Math.min(this.H-mar,this.defY+spd);
+      if(fire&&ts-this.lastDefFire>BSTATS[this.def.faction].fr){this.fireBullet('def');this.lastDefFire=ts;}
+    }
+    // ── AI attacker ──
+    if(!atkHuman){
+      this.aiCdAtk-=dt;
+      if(this.aiCdAtk<0){
+        this.aiCdAtk=100+Math.random()*150;
+        const diff=this.defY-this.atkY+((Math.random()-.5)*18);
+        this.aiDirAtk=diff>4?1:diff<-4?-1:0;
+      }
+      if(this.aiDirAtk){
+        const ny=this.atkY+this.aiDirAtk*spd*.75;
+        this.atkY=(ny<=mar||ny>=this.H-mar)?(this.aiDirAtk=0,this.atkY):ny;
+      }
+      const st=BSTATS[this.atk.faction];
+      if(Math.abs(this.atkY-this.defY)<this.H*.35&&ts-this.lastAtkFire>st.fr*(0.9+Math.random()*.4)){this.fireBullet('atk');this.lastAtkFire=ts;}
+    }
+    // ── AI defender ──
+    if(!defHuman){
+      this.aiCd-=dt;
+      if(this.aiCd<0){
+        this.aiCd=110+Math.random()*160;
+        const diff=this.atkY-this.defY+((Math.random()-.5)*18);
+        this.aiDir=diff>4?-1:diff<-4?1:0;
+      }
+      if(this.aiDir){
+        const ny=this.defY+this.aiDir*spd*.75;
+        this.defY=(ny<=mar||ny>=this.H-mar)?(this.aiDir=0,this.defY):ny;
+      }
+      const st=BSTATS[this.def.faction];
+      if(Math.abs(this.atkY-this.defY)<this.H*.35&&ts-this.lastDefFire>st.fr*(0.9+Math.random()*.4)){this.fireBullet('def');this.lastDefFire=ts;}
+    }
+    // ── Bullets ──
+    const rm=[];
+    for(const b of this.bullets){
+      b.x+=b.dir*b.speed*dt;
+      if(b.x<-30||b.x>this.W+30){rm.push(b);continue;}
+      const tX=b.dir>0?this.defX:this.atkX;
+      const tY=b.dir>0?this.defY:this.atkY;
+      if(Math.abs(b.x-tX)<24&&Math.abs(b.y-tY)<22){
+        rm.push(b);
+        if(this.dead)continue;
+        if(b.dir>0){
+          if(this.def.faction==='S'&&!this.def.deflectUsed){this.def.deflectUsed=true;addLog('⚡ Jedi deflects!');}
+          else{this.defHp=Math.max(0,this.defHp-1);this.updateHP();this.flash('def');}
+        }else{
+          if(this.atk.faction==='S'&&!this.atk.deflectUsed){this.atk.deflectUsed=true;addLog('⚡ Jedi deflects!');}
+          else{this.atkHp=Math.max(0,this.atkHp-1);this.updateHP();this.flash('atk');}
+        }
+        if((this.atkHp<=0||this.defHp<=0)&&!this.dead){
+          this.dead=true;this.running=false;
+          cancelAnimationFrame(this.frameId);
+          setTimeout(()=>this.showResult(),280);
+        }
+      }
+    }
+    rm.forEach(b=>{this.bullets=this.bullets.filter(x=>x!==b);if(b.el)b.el.remove();});
+  }
+
+  fireBullet(who){
+    const isA=who==='atk';
+    const st=BSTATS[isA?this.atk.faction:this.def.faction];
+    const el=document.createElement('div');
+    el.className='bullet';
+    el.style.cssText=`width:${st.bw}px;background:${st.bc};box-shadow:0 0 5px ${st.bc};`;
+    document.getElementById('arena').appendChild(el);
+    this.bullets.push({dir:isA?1:-1,x:isA?this.atkX+20:this.defX-20,y:isA?this.atkY:this.defY,speed:st.bs,el});
+  }
+
+  render(){
+    const ae=document.getElementById('fighter-atk');
+    const de=document.getElementById('fighter-def');
+    ae.style.left=(this.atkX-22)+'px'; ae.style.top=(this.atkY-33)+'px';
+    de.style.left=(this.defX-22)+'px'; de.style.top=(this.defY-33)+'px';
+    this.bullets.forEach(b=>{if(b.el){b.el.style.left=b.x+'px';b.el.style.top=(b.y-2.5)+'px';}});
+  }
+
+  flash(who){
+    const el=document.getElementById('fighter-'+who);
+    el.classList.remove('hit-flash'); void el.offsetWidth; el.classList.add('hit-flash');
+  }
+
+  updateHP(){
+    document.getElementById('atk-hp-bar').style.width=Math.max(0,this.atkHp/MAX_HP*100)+'%';
+    document.getElementById('def-hp-bar').style.width=Math.max(0,this.defHp/MAX_HP*100)+'%';
+    const mkP=(id,hp,col)=>{
+      const c=document.getElementById(id);c.innerHTML='';
+      for(let i=0;i<MAX_HP;i++){const p=document.createElement('div');p.className='hp-pip'+(i<hp?' full':'');p.style.setProperty('--pip-col',col);c.appendChild(p);}
+    };
+    mkP('atk-pips',this.atkHp,COLORS[this.atk.faction]);
+    mkP('def-pips',this.defHp,COLORS[this.def.faction]);
+  }
+
+  showResult(){
+    const atkWins=this.defHp<=0;
+    this.winner=atkWins?this.atkId:this.defId;
+    const winner=atkWins?this.atk:this.def;
+    const loser =atkWins?this.def:this.atk;
+    document.getElementById('result-text').textContent=NAMES[winner.faction].toUpperCase()+' WINS!';
+    document.getElementById('result-sub').textContent =`#${loser.id} (${NAMES[loser.faction]}) eliminated`;
+    document.getElementById('combat-result').classList.add('show');
+    addLog(`🏆 ${NAMES[winner.faction]} wins! #${loser.id} eliminated.`);
+    // Auto-resolve if both AI
+    if(!isHuman(this.atk.faction)&&!isHuman(this.def.faction)){
+      setTimeout(()=>resolveCombat(),900);
+    }
+  }
+
+  cleanup(){
+    this.running=false;
+    cancelAnimationFrame(this.frameId);
+    document.removeEventListener('keydown',this._kd);
+    document.removeEventListener('keyup',this._ku);
+    this.cleanupTouch();
+    document.getElementById('arena').querySelectorAll('.bullet').forEach(b=>b.remove());
+    this.bullets=[];
+  }
+}
+
+function resolveCombat(){
+  if(!CE||!CE.winner)return;
+  const winner=CE.winner;
+  const loser =winner===CE.atkId?CE.defId:CE.atkId;
+  const ref=gs.combat;
+  CE.cleanup(); CE=null;
+  const lu=gs.units[loser]; const wu=gs.units[winner];
+  if(lu.x!=null) gs.board[lu.y][lu.x]={faction:null,unitId:null};
+  lu.status='DEAD'; lu.x=null; lu.y=null;
+  if(wu.x!=null) gs.board[wu.y][wu.x]={faction:null,unitId:null};
+  wu.x=ref.tx; wu.y=ref.ty; wu.status='ON_BOARD';
+  gs.board[ref.ty][ref.tx]={faction:wu.faction,unitId:winner};
+  gs.combat=null; gs.phase='BOARD';
+  document.getElementById('combat-overlay').classList.remove('active');
+  renderAll(); advanceTurn();
+}
+
+// ══════════════════════════════════════════════════════
+// LOG
+// ══════════════════════════════════════════════════════
+let logLines=[];
+function addLog(msg){
+  logLines.unshift(msg);
+  if(logLines.length>60)logLines.pop();
+  document.getElementById('log-latest').textContent=msg;
+}
+
+// ══════════════════════════════════════════════════════
+// UI EVENTS
+// ══════════════════════════════════════════════════════
+document.getElementById('btn-pass').addEventListener('click',()=>{
+  if(gs.phase!=='BOARD'||!isHuman(curFac()))return;
+  addLog(`${NAMES[curFac()]} passes.`);
+  advanceTurn();
+});
+
+function doReset(){
+  if(CE){CE.cleanup();CE=null;}
+  document.getElementById('combat-overlay').classList.remove('active');
+  document.getElementById('win-overlay').classList.remove('active');
+  document.getElementById('team-select').style.display='flex';
+}
+document.getElementById('btn-reset-top').addEventListener('click',doReset);
+document.getElementById('btn-win-reset').addEventListener('click',doReset);
+document.getElementById('btn-continue').addEventListener('click',()=>resolveCombat());
+
+document.getElementById('pick-NW').addEventListener('click',()=>startWithTeam(['N','W']));
+document.getElementById('pick-SE').addEventListener('click',()=>startWithTeam(['S','E']));
+
+function startWithTeam(alliance){
+  HUMAN_ALLIANCE=alliance;
+  document.getElementById('team-select').style.display='none';
+  if(CE){CE.cleanup();CE=null;}
+  initGame();
+}
+// Boot — show team select
+</script>
+</body>
+</html>
